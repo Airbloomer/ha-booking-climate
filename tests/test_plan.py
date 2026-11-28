@@ -159,6 +159,27 @@ CASES = [
     ("until: unavailable helper has no effect", T(2026, 11, 20, 12), [stay("2026-11-13", "2026-12-01", BLOCK)], until("unavailable"), "occupied"),
     ("until: missing helper has no effect", T(2026, 11, 20, 12), [stay("2026-11-13", "2026-12-01", BLOCK)], {"inputs": UNTIL}, "occupied"),
     ("until: time-only helper has no effect", T(2026, 11, 20, 12), [stay("2026-11-13", "2026-12-01", BLOCK)], until("12:00:00"), "occupied"),
+    # Live overrides: *_entity helpers replace the fixed values at run time.
+    # A slower warm-up rate means pre-heat must start earlier.
+    ("override: slower warm-up rate makes pre-heat start earlier", T(2026, 11, 30, 23, 30),
+     [stay("2026-12-01", "2026-12-05")],
+     {"inputs": {"warmup_rate_entity": "input_number.rate"}, "states": {"input_number.rate": "0.25"}, "indoor": 15.0},
+     "preheat"),
+    # A valid live helper overrides the fixed check-out time, pushing the stay's end later.
+    ("override: later check-out keeps today occupied past fixed co",
+     T(2026, 12, 5, 14), [stay("2026-12-01", "2026-12-05")],
+     {"inputs": {"check_out_time_entity": "input_datetime.co"}, "states": {"input_datetime.co": "20:00:00"}},
+     "occupied"),
+    # An unknown helper falls back to the fixed default.
+    ("override: unknown helper falls back to default rate",
+     T(2026, 11, 30, 23, 30), [stay("2026-12-01", "2026-12-05")],
+     {"inputs": {"warmup_rate_entity": "input_number.rate"}, "states": {"input_number.rate": "unknown"}, "indoor": 15.0},
+     "vacant_long"),
+    # Season entity (date) extracts MM-DD portion.
+    ("override: season end entity extends heating season",
+     T(2026, 4, 15, 12), [],
+     {"inputs": {"season_end_entity": "input_datetime.se"}, "states": {"input_datetime.se": "2026-05-31"}},
+     "vacant_long"),
 ]
 
 def main():
