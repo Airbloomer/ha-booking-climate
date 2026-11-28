@@ -1,0 +1,141 @@
+blueprint:
+  name: Cooling from booking calendars
+  description: >-
+    Turns off a rental's air conditioner(s) at check-out time on any checkout
+    day, so a short-term rental that was left running isn't cooling an empty
+    home until the next guest arrives. Reads the same booking calendars as the
+    heating blueprint and fires once per day at the configured check-out time:
+    if today is a checkout day in any calendar, every selected A/C climate
+    entity is turned off. Incoming guests can turn the A/C back on themselves.
+    If a calendar fails to load, nothing is changed.
+  domain: automation
+  source_url: https://github.com/Airbloomer/ha-booking-climate/blob/main/blueprints/automation/airbloomer/booking_cooling.yaml
+  author: Airbloomer
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    devices:
+      name: Devices and calendars
+      icon: mdi:air-conditioner
+      input:
+        climate_entities:
+          name: Air conditioners
+          description: One or more climate entities to switch off at check-out.
+          selector:
+            entity:
+              domain: climate
+              multiple: true
+        calendars:
+          name: Booking calendars
+          description: One or more calendars (Airbnb, Booking.com, your own site). All-day events from the check-in day to the check-out day.
+          selector:
+            entity:
+              domain: calendar
+              multiple: true
+        ignore_keywords:
+          name: Ignore events containing
+          description: >-
+            Comma-separated, case-insensitive. Events whose title contains any
+            of these are not treated as a booking, so an owner block or a
+            closure doesn't count as a check-out.
+          default: "not available, blocked"
+          selector:
+            text: {}
+        cool_blocks:
+          name: Treat blocked dates as bookings
+          description: >-
+            Off (default): events whose title contains an ignored keyword do
+            not count as a check-out. On: a block ending today also triggers
+            the off action, so an owner stay or maintenance window turns the
+            A/C off at check-out time just like a booking.
+          default: false
+          selector:
+            boolean: {}
+        dry_run:
+          name: Dry run
+          description: Log what would be written (logbook) without touching the A/C.
+          default: false
+          selector:
+            boolean: {}
+    stays:
+      name: Stays
+      icon: mdi:calendar-clock
+      input:
+        check_out_time:
+          name: Check-out time
+          description: Time of day the automation fires and checks today's events. Must match the calendar interpretation used by the heating blueprint if both are in use.
+          default: "11:00:00"
+          selector:
+            time: {}
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: time
+    at: !input check_out_time
+
+variables:
+  climate_entities: !input climate_entities
+  calendars: !input calendars
+  ignore_keywords: !input ignore_keywords
+  cool_blocks: !input cool_blocks
+  dry_run: !input dry_run
+  check_out_time: !input check_out_time
+
+conditions:
+  - condition: template
+    value_template: >-
+      {%- set ents = climate_entities if climate_entities is list else [climate_entities] -%}
+      {{ ents | map('states') | reject('in', ['unavailable', 'unknown']) | list | count > 0 }}
+
+actions:
+  - action: calendar.get_events
+    target:
+      entity_id: "{{ calendars }}"
+    data:
+      start_date_time: "{{ (now() - timedelta(days=2)).isoformat() }}"
+      end_date_time: "{{ (now() + timedelta(days=2)).isoformat() }}"
+    response_variable: cal
+    continue_on_error: true
+  - variables:
+      cal_ok: >-
+        {%- set cals = calendars if calendars is list else [calendars] -%}
+        {{ cal is defined and cal is mapping
+           and cals | select('in', cal) | list | count == cals | count
+           and cals | map('states') | select('in', ['unavailable', 'unknown']) | list | count == 0 }}
+      events: >-
+        {%- set cals = calendars if calendars is list else [calendars] -%}
+        {%- set ns = namespace(ev=[]) -%}
+        {%- if cal_ok -%}{%- for c in cals -%}{%- set ns.ev = ns.ev + cal[c].events -%}{%- endfor -%}{%- endif -%}
+        {{ ns.ev }}
+      today_iso: "{{ now().date().isoformat() }}"
+      is_checkout_today: >-
+        {%- set kw = ignore_keywords.split(',') | map('trim') | map('lower') | reject('eq', '') | list -%}
+        {%- set ns = namespace(found=false) -%}
+        {%- for e in events -%}
+          {%- set title = e.summary | default('') | lower -%}
+          {%- set is_block = kw | select('in', title) | list | count > 0 -%}
+          {%- if (not is_block) or cool_blocks -%}
+            {%- if (e.end | string)[:10] == today_iso %}{% set ns.found = true %}{% endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {{ ns.found }}
+  - condition: template
+    value_template: "{{ cal_ok and is_checkout_today }}"
+  - if:
+      - condition: template
+        value_template: "{{ dry_run }}"
+    then:
+      - action: logbook.log
+        data:
+          name: Booking cooling (dry run)
+          message: "would turn off {{ climate_entities }}; calendars ok: {{ cal_ok }}"
+    else:
+      - action: climate.turn_off
+        target:
+          entity_id: !input climate_entities
+      - action: logbook.log
+        data:
+          name: Booking cooling
+          message: "turned off {{ climate_entities }} at check-out"
