@@ -11,18 +11,22 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
-      - name: Parse blueprint (custom !input tag)
+      - name: Parse blueprints (custom !input tag)
         run: |
           python3 - <<'PY'
           import yaml
           class L(yaml.SafeLoader): pass
           L.add_constructor('!input', lambda l, n: l.construct_scalar(n))
-          bp = yaml.load(open('blueprints/automation/airbloomer/booking_heating.yaml'), Loader=L)
-          names = {k for s in bp['blueprint']['input'].values() for k in s['input']}
-          used = set(v for v in bp['variables'].values() if isinstance(v, str) and v in names)
-          missing = names - used
-          assert not missing, f"inputs not mapped to variables: {missing}"
-          print("ok:", len(names), "inputs")
+          for path in (
+              'blueprints/automation/airbloomer/booking_heating.yaml',
+              'blueprints/automation/airbloomer/booking_cooling.yaml',
+          ):
+              bp = yaml.load(open(path), Loader=L)
+              names = {k for s in bp['blueprint']['input'].values() for k in s['input']}
+              used = set(v for v in bp['variables'].values() if isinstance(v, str) and v in names)
+              missing = names - used
+              assert not missing, f"{path}: inputs not mapped to variables: {missing}"
+              print(f"ok: {path}: {len(names)} inputs")
           PY
   plan:
     runs-on: ubuntu-latest
@@ -34,3 +38,4 @@ jobs:
         run: |
           pip install --quiet jinja2==3.1.6 pyyaml==6.0.2
           python3 tests/test_plan.py
+          python3 tests/test_cooling.py

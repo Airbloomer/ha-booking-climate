@@ -1,10 +1,15 @@
-# Heating from booking calendars (Home Assistant blueprint)
+# Heating and cooling from booking calendars (Home Assistant blueprints)
 
-Heat a holiday rental from its booking calendars. Guests arrive to a warm home, the heating drops to eco when they leave, and nobody has to remember to touch the thermostat.
+Run a holiday rental's heating and air conditioning from its booking calendars. Guests arrive to a warm home, the heating drops to eco when they leave, any A/C left on at checkout turns itself off, and nobody has to remember to touch the thermostats.
 
-[![Open your Home Assistant instance and show the blueprint import dialog.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FAirbloomer%2Fha-booking-heating%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fairbloomer%2Fbooking_heating.yaml)
+Two companion blueprints share the same booking-calendar reading:
 
-## What it does
+- **Heating** — a 30-minute scheduler with occupancy, pre-heat and frost protection.
+  [![Open your Home Assistant instance and show the blueprint import dialog.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FAirbloomer%2Fha-booking-heating%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fairbloomer%2Fbooking_heating.yaml)
+- **Cooling** — a once-a-day "turn A/C off at check-out if today is a checkout day".
+  [![Open your Home Assistant instance and show the blueprint import dialog.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FAirbloomer%2Fha-booking-heating%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fairbloomer%2Fbooking_cooling.yaml)
+
+## Heating — what it does
 
 Every 30 minutes it reads your booking calendars and picks one plan:
 
@@ -64,6 +69,37 @@ An earlier, unreleased input, *Assume empty until* (merged 2026-11-13 and replac
 
 - Check your local rules on maximum indoor temperatures (for example, Italy caps heating at 20 °C, +2 °C tolerance, in most buildings). The defaults stay at or below 20 °C.
 - The blueprint never switches a boiler on or off directly; it only changes the thermostat.
+
+## Cooling — what it does
+
+Short-term rentals often end with a guest leaving the A/C running and the next
+one not arriving for hours or days. The cooling blueprint prevents that:
+
+- Fires **once a day** at the configured check-out time (default 11:00).
+- Reads the same booking calendars as the heating blueprint.
+- If **today is a checkout day** (any booking ends today), every selected A/C
+  climate entity is turned off.
+- Guests can turn the A/C back on themselves — the blueprint never fires again
+  until the next checkout day.
+
+Scope on purpose: no pre-cooling, no schedule writing, no setpoint management.
+The one job is "a short-term rental shouldn't cool an empty home for days".
+
+### Setup
+
+1. Add your booking calendars to Home Assistant (same as for heating).
+2. Import the cooling blueprint (badge above), create an automation from it,
+   pick one or more A/C climate entities, the same calendars, and the same
+   check-out time you use for heating. Turn on **Dry run** first.
+3. Blocked dates are skipped by default (so an owner block doesn't turn your
+   own A/C off). Turn on **Treat blocked dates as bookings** if you want every
+   calendar event, including closures, to count as a check-out.
+
+### Pairing with the heating blueprint
+
+If you also run the heating blueprint on the same calendars, the two share
+exactly one setting that must match: the **check-out time**. Keep them equal
+so both stop treating the day as occupied at the same moment.
 
 ## License
 
