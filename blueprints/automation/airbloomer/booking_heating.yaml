@@ -41,6 +41,13 @@ blueprint:
           selector:
             entity:
               domain: input_text
+        enable_boolean:
+          name: Kill switch (optional)
+          description: An input_boolean. When OFF the automation skips its run (nothing is written). Leave empty to always run (use the automation's own enable/disable toggle instead).
+          default: []
+          selector:
+            entity:
+              domain: input_boolean
         season_override:
           name: Season override (optional)
           description: An input_boolean. When on, heats normally outside the season. It turns itself off on the first run inside the season.
@@ -269,6 +276,7 @@ variables:
   calendars: !input calendars
   ignore_keywords: !input ignore_keywords
   state_helper: !input state_helper
+  enable_boolean: !input enable_boolean
   season_override: !input season_override
   heat_blocks: !input heat_blocks
   ignore_blocks_until: !input ignore_blocks_until
@@ -300,8 +308,11 @@ variables:
   season_end_entity_in: !input season_end_entity
   override_entity: "{{ season_override if season_override is string else (season_override | first | default('')) }}"
   blocks_until_entity: "{{ ignore_blocks_until if ignore_blocks_until is string else (ignore_blocks_until | first | default('')) }}"
+  enable_entity: "{{ enable_boolean if enable_boolean is string else (enable_boolean | first | default('')) }}"
 
 conditions:
+  - condition: template
+    value_template: "{{ enable_entity == '' or is_state(enable_entity, 'on') }}"
   - condition: template
     value_template: "{{ states(climate_entity) not in ['unavailable', 'unknown'] }}"
 
