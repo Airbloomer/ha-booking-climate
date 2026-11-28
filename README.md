@@ -60,6 +60,15 @@ A helper that returns `unknown` or `unavailable` (missing, not yet set)
 also falls back to the fixed value, so a broken helper can't accidentally
 leave a home on frost protection.
 
+### Kill switch
+
+Both blueprints accept an optional **Kill switch** `input_boolean`. When the
+helper is **off**, the automation skips its run — nothing is read from the
+calendar, nothing is written. Empty (the default) means always run; use the
+Home Assistant automation's own enable/disable toggle instead. This is handy
+when the kill-switch state is referenced from a dashboard or by other
+automations and you want them all to share one signal.
+
 ### Calendars
 
 Events are treated as all-day stays from the check-in day to the check-out day, using the check-in and check-out times you set (defaults 16:00 and 11:00). Events whose title contains an ignored keyword (default `not available, blocked`) are skipped, so owner blocks don't heat the home.
