@@ -5,9 +5,9 @@ Run a holiday rental's heating and air conditioning from its booking calendars. 
 Two companion blueprints share the same booking-calendar reading:
 
 - **Heating** — a 30-minute scheduler with occupancy, pre-heat and frost protection.
-  [![Open your Home Assistant instance and show the blueprint import dialog.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FAirbloomer%2Fha-booking-heating%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fairbloomer%2Fbooking_heating.yaml)
+  [![Open your Home Assistant instance and show the blueprint import dialog.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FAirbloomer%2Fha-booking-climate%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fairbloomer%2Fbooking_heating.yaml)
 - **Cooling** — a once-a-day "turn A/C off at check-out if today is a checkout day".
-  [![Open your Home Assistant instance and show the blueprint import dialog.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FAirbloomer%2Fha-booking-heating%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fairbloomer%2Fbooking_cooling.yaml)
+  [![Open your Home Assistant instance and show the blueprint import dialog.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FAirbloomer%2Fha-booking-climate%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fairbloomer%2Fbooking_cooling.yaml)
 
 ## Heating — what it does
 

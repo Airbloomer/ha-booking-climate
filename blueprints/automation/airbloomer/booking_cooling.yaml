@@ -9,7 +9,7 @@ blueprint:
     entity is turned off. Incoming guests can turn the A/C back on themselves.
     If a calendar fails to load, nothing is changed.
   domain: automation
-  source_url: https://github.com/Airbloomer/ha-booking-heating/blob/main/blueprints/automation/airbloomer/booking_cooling.yaml
+  source_url: https://github.com/Airbloomer/ha-booking-climate/blob/main/blueprints/automation/airbloomer/booking_cooling.yaml
   author: Airbloomer
   homeassistant:
     min_version: 2024.10.0
