@@ -195,6 +195,65 @@ blueprint:
           default: "03-31"
           selector:
             text: {}
+    overrides:
+      name: Live overrides (optional helpers)
+      icon: mdi:tune
+      description: >-
+        Optionally override any of the values above with an input_number or
+        input_datetime helper, so you can tune the heating from the UI without
+        editing the automation. Leave any slot empty to keep the fixed value
+        from the sections above. If a helper is unknown or unavailable the
+        fixed value is used.
+      input:
+        warmup_rate_entity:
+          name: Warm-up rate helper
+          description: input_number holding °C/h.
+          default: []
+          selector:
+            entity:
+              domain: input_number
+        heating_lag_entity:
+          name: Start-up lag helper
+          description: input_number holding hours.
+          default: []
+          selector:
+            entity:
+              domain: input_number
+        margin_entity:
+          name: Safety margin helper
+          description: input_number holding hours.
+          default: []
+          selector:
+            entity:
+              domain: input_number
+        check_in_time_entity:
+          name: Check-in time helper
+          description: input_datetime (time only).
+          default: []
+          selector:
+            entity:
+              domain: input_datetime
+        check_out_time_entity:
+          name: Check-out time helper
+          description: input_datetime (time only).
+          default: []
+          selector:
+            entity:
+              domain: input_datetime
+        season_start_entity:
+          name: Season start helper
+          description: input_datetime (date). The MM-DD portion is used.
+          default: []
+          selector:
+            entity:
+              domain: input_datetime
+        season_end_entity:
+          name: Season end helper
+          description: input_datetime (date). The MM-DD portion is used.
+          default: []
+          selector:
+            entity:
+              domain: input_datetime
 
 mode: single
 max_exceeded: silent
@@ -215,8 +274,8 @@ variables:
   ignore_blocks_until: !input ignore_blocks_until
   write_mode: !input write_mode
   dry_run: !input dry_run
-  check_in_time: !input check_in_time
-  check_out_time: !input check_out_time
+  check_in_time_fixed: !input check_in_time
+  check_out_time_fixed: !input check_out_time
   comfort_temp: !input comfort_temp
   night_temp: !input night_temp
   day_start: !input day_start
@@ -226,12 +285,19 @@ variables:
   long_gap_days: !input long_gap_days
   off_season_temp: !input off_season_temp
   max_guest_temp: !input max_guest_temp
-  warmup_rate: !input warmup_rate
-  heating_lag: !input heating_lag
-  margin: !input margin
+  warmup_rate_fixed: !input warmup_rate
+  heating_lag_fixed: !input heating_lag
+  margin_fixed: !input margin
   max_preheat: !input max_preheat
-  season_start: !input season_start
-  season_end: !input season_end
+  season_start_fixed: !input season_start
+  season_end_fixed: !input season_end
+  warmup_rate_entity_in: !input warmup_rate_entity
+  heating_lag_entity_in: !input heating_lag_entity
+  margin_entity_in: !input margin_entity
+  check_in_time_entity_in: !input check_in_time_entity
+  check_out_time_entity_in: !input check_out_time_entity
+  season_start_entity_in: !input season_start_entity
+  season_end_entity_in: !input season_end_entity
   override_entity: "{{ season_override if season_override is string else (season_override | first | default('')) }}"
   blocks_until_entity: "{{ ignore_blocks_until if ignore_blocks_until is string else (ignore_blocks_until | first | default('')) }}"
 
@@ -240,6 +306,39 @@ conditions:
     value_template: "{{ states(climate_entity) not in ['unavailable', 'unknown'] }}"
 
 actions:
+  # Resolve the optional `*_entity` overrides into effective values. Empty,
+  # unknown or unavailable helpers fall back to the fixed value, and a date
+  # helper (season start/end) is sliced to its MM-DD portion.
+  - variables:
+      warmup_rate_entity: "{{ warmup_rate_entity_in if warmup_rate_entity_in is string else (warmup_rate_entity_in | first | default('')) }}"
+      heating_lag_entity: "{{ heating_lag_entity_in if heating_lag_entity_in is string else (heating_lag_entity_in | first | default('')) }}"
+      margin_entity: "{{ margin_entity_in if margin_entity_in is string else (margin_entity_in | first | default('')) }}"
+      check_in_time_entity: "{{ check_in_time_entity_in if check_in_time_entity_in is string else (check_in_time_entity_in | first | default('')) }}"
+      check_out_time_entity: "{{ check_out_time_entity_in if check_out_time_entity_in is string else (check_out_time_entity_in | first | default('')) }}"
+      season_start_entity: "{{ season_start_entity_in if season_start_entity_in is string else (season_start_entity_in | first | default('')) }}"
+      season_end_entity: "{{ season_end_entity_in if season_end_entity_in is string else (season_end_entity_in | first | default('')) }}"
+  - variables:
+      warmup_rate: >-
+        {%- set raw = states(warmup_rate_entity) if warmup_rate_entity != '' else '' -%}
+        {{ raw | float(warmup_rate_fixed | float) if raw not in ['', 'unknown', 'unavailable'] else warmup_rate_fixed | float }}
+      heating_lag: >-
+        {%- set raw = states(heating_lag_entity) if heating_lag_entity != '' else '' -%}
+        {{ raw | float(heating_lag_fixed | float) if raw not in ['', 'unknown', 'unavailable'] else heating_lag_fixed | float }}
+      margin: >-
+        {%- set raw = states(margin_entity) if margin_entity != '' else '' -%}
+        {{ raw | float(margin_fixed | float) if raw not in ['', 'unknown', 'unavailable'] else margin_fixed | float }}
+      check_in_time: >-
+        {%- set raw = states(check_in_time_entity) if check_in_time_entity != '' else '' -%}
+        {{ raw if raw not in ['', 'unknown', 'unavailable'] else check_in_time_fixed }}
+      check_out_time: >-
+        {%- set raw = states(check_out_time_entity) if check_out_time_entity != '' else '' -%}
+        {{ raw if raw not in ['', 'unknown', 'unavailable'] else check_out_time_fixed }}
+      season_start: >-
+        {%- set raw = states(season_start_entity) if season_start_entity != '' else '' -%}
+        {%- if raw not in ['', 'unknown', 'unavailable'] and raw | length >= 10 -%}{{ raw[5:10] }}{%- else -%}{{ season_start_fixed }}{%- endif -%}
+      season_end: >-
+        {%- set raw = states(season_end_entity) if season_end_entity != '' else '' -%}
+        {%- if raw not in ['', 'unknown', 'unavailable'] and raw | length >= 10 -%}{{ raw[5:10] }}{%- else -%}{{ season_end_fixed }}{%- endif -%}
   - action: calendar.get_events
     target:
       entity_id: "{{ calendars }}"

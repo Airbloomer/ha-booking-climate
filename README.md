@@ -48,6 +48,18 @@ Requires Home Assistant 2024.10 or later.
 
 The default rate (0.5 °C/h) suits floor heating. The best value is your own: note the indoor temperature when pre-heat starts on a cold arrival and how long it takes to reach the comfort temperature, then set the rate to `degrees gained ÷ hours`, excluding the start-up lag. A flat between heated neighbours cools slowly, so its pre-heat is short; a detached house or top floor needs longer.
 
+### Live overrides from the UI
+
+The pre-heat numbers (warm-up rate, start-up lag, safety margin), the
+check-in and check-out times, and the season start/end can each be pointed
+at an `input_number` or `input_datetime` helper so you can tune them from
+the Home Assistant UI without editing the automation. The helpers live in
+the optional **Live overrides** group at the bottom of the blueprint form;
+any slot you leave empty keeps the fixed value from the sections above.
+A helper that returns `unknown` or `unavailable` (missing, not yet set)
+also falls back to the fixed value, so a broken helper can't accidentally
+leave a home on frost protection.
+
 ### Calendars
 
 Events are treated as all-day stays from the check-in day to the check-out day, using the check-in and check-out times you set (defaults 16:00 and 11:00). Events whose title contains an ignored keyword (default `not available, blocked`) are skipped, so owner blocks don't heat the home.
