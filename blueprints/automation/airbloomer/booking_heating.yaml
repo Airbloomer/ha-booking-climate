@@ -64,6 +64,18 @@ blueprint:
           default: false
           selector:
             boolean: {}
+        min_block_nights:
+          name: Minimum block length (nights)
+          description: >-
+            Used with "Heat blocked dates". Blocks shorter than this many nights are
+            ignored. Airbnb's iCal adds a "Not available" block of 1 night for today
+            whenever advance-notice is on (the "too late to book" artifact); the default
+            of 2 skips it while honouring any real multi-night owner block. Set to 1 to
+            count every block including one-night ones. Reservations are never filtered
+            by this: a one-night guest stay always counts.
+          default: 2
+          selector:
+            number: {min: 1, max: 30, step: 1}
         ignore_blocks_until:
           name: Skip blocks until (optional)
           description: >-
@@ -279,6 +291,7 @@ variables:
   enable_boolean: !input enable_boolean
   season_override: !input season_override
   heat_blocks: !input heat_blocks
+  min_block_nights: !input min_block_nights
   ignore_blocks_until: !input ignore_blocks_until
   write_mode: !input write_mode
   dry_run: !input dry_run
@@ -397,10 +410,13 @@ actions:
           {%- if not is_block or heat_blocks -%}
             {%- set a = ts(e.start, check_in_time) | float -%}
             {%- set b = ts(e.end, check_out_time) | float -%}
+            {%- set block_nights = ((b - a) / 86400) | round(0) | int -%}
+            {%- if (not is_block) or block_nights >= min_block_nights | int -%}
             {%- if not is_block or nowts >= blocks_until_ts | float or a >= blocks_until_ts | float -%}
             {%- if a <= nowts < b %}{% set ns.occ = true %}{% endif -%}
             {%- if b <= nowts and (ns.prev is none or b > ns.prev) %}{% set ns.prev = b %}{% endif -%}
             {%- if a > nowts and (ns.next is none or a < ns.next) %}{% set ns.next = a %}{% endif -%}
+            {%- endif -%}
             {%- endif -%}
           {%- endif -%}
         {%- endfor -%}
